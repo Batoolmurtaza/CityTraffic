@@ -1,4 +1,8 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+
+// Same workaround as server/app.js: some local networks fail Atlas SRV lookups.
+require('dns').setServers(['8.8.8.8', '8.8.4.4']);
 
 const { MongoClient, ObjectId } = require('mongodb');
 
@@ -117,7 +121,8 @@ function createIncident(road, code, now, coordinates) {
       condition: randomItem(['clear', 'haze', 'rain', 'fog']),
       tempC: randomInt(22, 38),
     },
-    assignedDept: randomItem(['Traffic Police', 'Rescue 1122', 'Municipal Services']),
+    // Must match the incidents collection validator's enum.
+    assignedDept: randomItem(['police', 'rescue', 'fire']),
     statusHistory: [
       { status: 'pending', at: pendingAt, by: simulatorActor },
       { status: 'approved', at: now, by: simulatorActor },
