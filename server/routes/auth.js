@@ -13,7 +13,7 @@ function createAuthRouter(User, AuditLog, sessionAuth) {
   router.post('/login', asyncHandler(controller.login));
   router.post('/register', registrationRateLimit, asyncHandler(controller.register));
   router.get('/me', sessionAuth.optional, controller.me);
-  router.post('/logout', controller.logout);
+  router.post('/logout', asyncHandler(controller.logout));
   return router;
 }
 

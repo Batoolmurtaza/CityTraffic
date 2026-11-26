@@ -5,7 +5,7 @@ const COOKIE_NAME = 'hti_session';
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 
 function isActive(user) {
-  return user.active !== false;
+  return user.isActive !== false && user.active !== false;
 }
 
 function readCookie(req) {
@@ -16,15 +16,23 @@ function readCookie(req) {
 
 function cookieOptions(maxAge = SESSION_TTL_MS / 1000) {
   const isProduction = process.env.NODE_ENV === 'production';
-  return `Path=/; HttpOnly; SameSite=${isProduction ? 'None' : 'Lax'}; Max-Age=${maxAge}${isProduction ? '; Secure' : ''}`;
+  // Cross-site cookies are only needed when the client and API are on different
+  // origins. On Vercel they share one origin, so the stricter Lax policy works.
+  const sameSite = isProduction && !process.env.VERCEL ? 'None' : 'Lax';
+  return `Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${maxAge}${isProduction ? '; Secure' : ''}`;
 }
 
 function sessionDigest(sessionId) {
   return crypto.createHmac('sha256', process.env.SESSION_SECRET || '').update(sessionId).digest('hex');
 }
 
-function createSessionAuth(User) {
-  const sessions = new Map();
+function createSessionAuth(User, Sessions) {
+  // Sessions live in MongoDB so they survive across serverless instances.
+  // A TTL index on expiresAt (see ensureIndexes) removes expired documents.
+  async function ensureIndexes() {
+    await Sessions.createIndex({ digest: 1 }, { unique: true });
+    await Sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  }
 
   function setSessionCookie(res, sessionId) {
     res.setHeader('Set-Cookie', `${COOKIE_NAME}=${encodeURIComponent(sessionId)}; ${cookieOptions()}`);
@@ -34,22 +42,21 @@ function createSessionAuth(User) {
     res.setHeader('Set-Cookie', `${COOKIE_NAME}=; ${cookieOptions(0)}`);
   }
 
-  function issueSession(userId, res) {
-    const now = Date.now();
-    for (const [digest, session] of sessions) {
-      if (session.expiresAt <= now) sessions.delete(digest);
-    }
+  async function issueSession(userId, res) {
     const sessionId = crypto.randomBytes(32).toString('base64url');
     const digest = sessionDigest(sessionId);
-    sessions.set(digest, { userId: String(userId), expiresAt: now + SESSION_TTL_MS });
+    await Sessions.insertOne({
+      digest,
+      userId: String(userId),
+      expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+    });
     setSessionCookie(res, sessionId);
   }
 
-  function destroySession(req, res) {
+  async function destroySession(req, res) {
     const sessionId = readCookie(req);
     if (sessionId) {
-      const digest = sessionDigest(sessionId);
-      sessions.delete(digest);
+      await Sessions.deleteOne({ digest: sessionDigest(sessionId) });
     }
     clearSessionCookie(res);
   }
@@ -59,23 +66,23 @@ function createSessionAuth(User) {
     const sessionId = readCookie(req);
     if (!sessionId) return next();
     const digest = sessionDigest(sessionId);
-    const session = sessions.get(digest);
-    if (!session || session.expiresAt <= Date.now()) {
-      sessions.delete(digest);
+    const session = await Sessions.findOne({ digest });
+    if (!session || session.expiresAt.getTime() <= Date.now()) {
+      if (session) await Sessions.deleteOne({ digest });
       clearSessionCookie(res);
       return next();
     }
     if (!ObjectId.isValid(session.userId)) {
-      sessions.delete(digest);
+      await Sessions.deleteOne({ digest });
       clearSessionCookie(res);
       return next();
     }
     const user = await User.collection.findOne(
       { _id: new ObjectId(session.userId) },
-      { projection: { name: 1, email: 1, active: 1 } },
+      { projection: { name: 1, email: 1, active: 1, isActive: 1 } },
     );
     if (!user || !isActive(user)) {
-      sessions.delete(digest);
+      await Sessions.deleteOne({ digest });
       clearSessionCookie(res);
       return next();
     }
@@ -95,7 +102,7 @@ function createSessionAuth(User) {
     return next();
   }
 
-  return { optional, requireAuth, issueSession, destroySession };
+  return { ensureIndexes, optional, requireAuth, issueSession, destroySession };
 }
 
 module.exports = { createSessionAuth, isActive };

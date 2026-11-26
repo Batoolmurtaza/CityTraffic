@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const { isActive } = require('../middleware/sessionAuth');
 const writeAuditLog = require('./auditLogWriter');
 
 const BCRYPT_COST = 12;
@@ -15,12 +16,12 @@ function publicUser(user) {
 async function login(User, email, password) {
   const user = await User.collection.findOne(
     { email: email.toLowerCase() },
-    { projection: { name: 1, email: 1, passwordHash: 1, active: 1 } },
+    { projection: { name: 1, email: 1, passwordHash: 1, active: 1, isActive: 1 } },
   );
   if (!user || !user.passwordHash) {
     return { status: 401, message: 'Invalid email or password' };
   }
-  if (user.active === false) {
+  if (!isActive(user)) {
     return { status: 403, message: 'Account is inactive' };
   }
   if (!await bcrypt.compare(password, user.passwordHash)) {
@@ -41,7 +42,8 @@ async function createUser(User, AuditLog, values) {
       email: values.email,
       phone: values.phone || '',
       passwordHash,
-      active: true,
+      role: 'citizen',
+      isActive: true,
     });
   } catch (error) {
     if (error.code === 11000) {

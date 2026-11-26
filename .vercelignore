@@ -1,0 +1,8 @@
+# Never upload local secrets or installed packages with `vercel deploy`.
+.env*
+!.env.example
+**/.env*
+!**/.env.example
+node_modules
+**/node_modules
+client/dist

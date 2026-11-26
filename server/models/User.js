@@ -14,7 +14,11 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true, select: false },
   phone: { type: String, default: '' },
-  active: { type: Boolean, default: true },
+  // The users collection's $jsonSchema validator requires role and isActive.
+  role: { type: String, enum: ['citizen', 'officer', 'admin'], default: 'citizen' },
+  isActive: { type: Boolean, default: true },
+  // Legacy flag written by earlier app versions; still honoured when false.
+  active: { type: Boolean },
   createdAt: { type: Date, default: Date.now },
   lastLoginAt: { type: Date, default: null },
 }, {

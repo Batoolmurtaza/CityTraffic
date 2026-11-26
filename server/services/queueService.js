@@ -185,7 +185,15 @@ async function getIncidentDetail(db, AuditLog, id) {
   if (!incident) return null;
   const [auditLogs, possibleDuplicates, area] = await Promise.all([
     AuditLog.aggregate([
-      { $match: { entity: 'incident', entityId: _id } },
+      {
+        $match: {
+          $or: [
+            { entity: 'incident', entityId: _id },
+            { targetType: 'incident', targetId: _id },
+          ],
+        },
+      },
+      writeAuditLog.NORMALIZE_AUDIT_ENTRY,
       { $sort: { at: -1 } },
       { $limit: 20 },
       {

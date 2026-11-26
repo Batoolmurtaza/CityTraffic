@@ -51,7 +51,7 @@ function createAuthController(User, AuditLog, sessionAuth) {
       if (!result.user) {
         return res.status(result.status).json({ error: result.status === 403 ? 'Forbidden' : 'Unauthorized', message: result.message });
       }
-      sessionAuth.issueSession(result.user.id, res);
+      await sessionAuth.issueSession(result.user.id, res);
       return res.json({ user: result.user });
     },
 
@@ -59,7 +59,7 @@ function createAuthController(User, AuditLog, sessionAuth) {
       const parsed = registrationSchema.safeParse(req.body);
       if (!parsed.success) return registrationValidationError(res, parsed.error);
       const user = await authService.createUser(User, AuditLog, parsed.data);
-      sessionAuth.issueSession(user.id, res);
+      await sessionAuth.issueSession(user.id, res);
       return res.status(201).json({ user });
     },
 
@@ -67,8 +67,8 @@ function createAuthController(User, AuditLog, sessionAuth) {
       return res.json({ user: req.user || null });
     },
 
-    logout(req, res) {
-      sessionAuth.destroySession(req, res);
+    async logout(req, res) {
+      await sessionAuth.destroySession(req, res);
       return res.status(200).json({ loggedOut: true });
     },
   };
