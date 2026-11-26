@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
-import 'leaflet.heat';
+// leaflet.heat 1.x is an ES module exporting HeatLayer (it no longer adds L.heatLayer).
+import { HeatLayer as LeafletHeatLayer } from 'leaflet.heat';
 import 'leaflet.markercluster';
 import { GeoJSON, Marker, Popup, ScaleControl, useMap, useMapEvents } from 'react-leaflet';
 import { INCIDENT_TYPES, TEXT } from '../../constants/dashboard';
@@ -134,7 +135,7 @@ export function HeatLayer({ points }) {
   const map = useMap();
   const layerRef = useRef(null);
   useEffect(() => {
-    const layer = L.heatLayer([], {
+    const layer = new LeafletHeatLayer([], {
       radius: 25,
       blur: 20,
       maxZoom: 17,
