@@ -32,11 +32,14 @@ function formatTime(value) {
 
 function relativeTime(value, now) {
   if (!value) return '';
-  const minutes = Math.max(0, Math.floor((now - new Date(value).getTime()) / 60000));
+  const minutes = Math.max(0, Math.floor(((now || Date.now()) - new Date(value).getTime()) / 60000));
   if (minutes < 1) return `1 ${TEXT.mapMin}`;
   if (minutes < 60) return `${minutes} ${TEXT.mapMin}`;
-  return `${Math.floor(minutes / 60)} ${TEXT.mapHours}`;
+  if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} ${TEXT.mapHours}`;
+  return `${Math.floor(minutes / 1440)} d`;
 }
+
+const capitalize = (value) => (value ? `${value[0].toUpperCase()}${value.slice(1)}` : '—');
 
 function IncidentDetail({ incident, loading, onClose, now = 0, fullPage = false }) {
   if (loading) {
@@ -71,9 +74,9 @@ function IncidentDetail({ incident, loading, onClose, now = 0, fullPage = false 
           <>
             <dt>{TEXT.mapRoad}</dt><dd>{incident.roadLabel || '—'}</dd>
             <dt>{TEXT.mapTaluka}</dt><dd>{incident.talukaName || '—'}</dd>
-            <dt>{TEXT.mapWeatherDetail}</dt><dd>{incident.weather?.condition || '—'}</dd>
-            <dt>{TEXT.mapTemperature}</dt><dd>{incident.weather?.tempC ?? '—'}</dd>
-            <dt>{TEXT.mapDepartment}</dt><dd>{incident.assignedDept || '—'}</dd>
+            <dt>{TEXT.mapWeatherDetail}</dt><dd>{capitalize(incident.weather?.condition)}</dd>
+            <dt>{TEXT.mapTemperature}</dt><dd>{incident.weather?.tempC == null ? '—' : `${incident.weather.tempC} °C`}</dd>
+            <dt>{TEXT.mapDepartment}</dt><dd>{capitalize(incident.assignedDept)}</dd>
             <dt>{TEXT.mapCoordinates}</dt><dd>{coordinates.length === 2 ? `${coordinates[1]}, ${coordinates[0]}` : '—'}</dd>
             <dt>{TEXT.mapCreated}</dt><dd>{formatTime(incident.createdAt)}</dd>
             <dt>{TEXT.mapUpdated}</dt><dd>{formatTime(incident.updatedAt)}</dd>
@@ -81,7 +84,7 @@ function IncidentDetail({ incident, loading, onClose, now = 0, fullPage = false 
         )}
       </dl>
       <h3>{TEXT.mapImpact}</h3>
-      <dl className="detail-list">
+      <dl className="detail-list detail-list-compact">
         <dt>{TEXT.mapDelay}</dt><dd>{impact.delayMin ?? 0} {TEXT.mapMin}</dd>
         <dt>{TEXT.mapLanes}</dt><dd>{impact.lanesBlocked ?? 0}</dd>
         <dt>{TEXT.mapCongestion}</dt><dd>{impact.congestionKm ?? 0} {TEXT.mapKm}</dd>
@@ -98,7 +101,7 @@ function IncidentDetail({ incident, loading, onClose, now = 0, fullPage = false 
         ))}
       </ol>
       {!fullPage && <Link className="map-detail-link" to={`/incident/${encodeURIComponent(incident.code)}`}>{TEXT.mapFullDetails}</Link>}
-      {!fullPage && <button className="subscribe-button" type="button">{TEXT.mapSubscribe}</button>}
+      {!fullPage && <Link className="subscribe-button" to="/alerts">{TEXT.mapSubscribe}</Link>}
     </aside>
   );
 }

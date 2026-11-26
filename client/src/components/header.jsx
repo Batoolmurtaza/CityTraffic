@@ -7,6 +7,30 @@ import { ALERT_NAV_TEXT, AUTH_TEXT, NAV_ITEMS, TEXT } from '../constants/dashboa
 
 const NAV_GROUPS = ['Overview', 'Operations', 'Data', 'System'];
 
+// 24x24 stroke icons (Lucide-style), keyed by route.
+const ICON_PATHS = {
+  '/dashboard': 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+  '/map': 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+  '/hotspots': 'M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  '/queue': 'M4 6h16M4 12h16M4 18h10',
+  '/alerts': 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
+  '/reports': 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5',
+  '/exports': 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  '/admin': 'M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5',
+};
+
+function NavIcon({ path }) {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={ICON_PATHS[path] || ICON_PATHS['/dashboard']} />
+    </svg>
+  );
+}
+
+function initials(name = '') {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('') || '?';
+}
+
 function Header() {
   const navigate = useNavigate();
   const { user, setUser } = useAuth();
@@ -74,9 +98,9 @@ function Header() {
                     className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                     to={item.path}
                   >
-                    <span className="nav-icon" aria-hidden="true">{item.short}</span>
-                    <span>{item.label}</span>
-                    {item.label === 'Alerts' && (
+                    <NavIcon path={item.path} />
+                    <span className="nav-label">{item.label}</span>
+                    {item.label === 'Alerts' && (alertCountError || unreadCount > 0) && (
                       <span
                         className={`nav-alert-count${alertCountError ? ' has-error' : ''}`}
                         aria-label={alertCountError ? ALERT_NAV_TEXT.unavailable : `${unreadCount ?? 0} ${ALERT_NAV_TEXT.unread}`}
@@ -91,6 +115,7 @@ function Header() {
             ))}
           </nav>
           <div className="header-account">
+            <span className="header-avatar" aria-hidden="true">{initials(user.name)}</span>
             <span className="header-user-name">{user.name}</span>
             <button type="button" className="nav-link nav-auth-button" onClick={signOut} disabled={loggingOut}>
               {loggingOut ? AUTH_TEXT.signingOut : AUTH_TEXT.signOut}
