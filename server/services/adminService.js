@@ -1,6 +1,8 @@
 const { ObjectId } = require('mongodb');
 const writeAuditLog = require('./auditLogWriter');
 
+const { NORMALIZE_AUDIT_ENTRY } = writeAuditLog;
+
 const SAFE_AUDIT_META_FIELDS = new Set([
   'from',
   'to',
@@ -69,9 +71,14 @@ function sanitizeMeta(value) {
 }
 
 async function getAuditLogs(db, query) {
-  const match = {};
-  if (query.userId) match.userId = new ObjectId(query.userId);
-  if (query.action) match.action = query.action;
+  // Entries exist in two shapes (see auditLogWriter), so match either one.
+  const conditions = [];
+  if (query.userId) {
+    const userId = new ObjectId(query.userId);
+    conditions.push({ $or: [{ userId }, { actorId: userId }] });
+  }
+  if (query.action) conditions.push({ $or: [{ event: query.action }, { action: query.action }] });
+  const match = conditions.length ? { $and: conditions } : {};
   if (query.from || query.to) {
     match.at = {
       ...(query.from ? { $gte: query.from } : {}),
@@ -80,6 +87,7 @@ async function getAuditLogs(db, query) {
   }
   const [result] = await db.collection('auditLogs').aggregate([
     { $match: match },
+    NORMALIZE_AUDIT_ENTRY,
     {
       $facet: {
         items: [

@@ -23,13 +23,16 @@ function readInitialSearch() {
   return new URLSearchParams(window.location.search);
 }
 
+function formatAge(minutes) {
+  const value = Math.max(0, Number(minutes) || 0);
+  if (value < 60) return `${value} min ago`;
+  if (value < 48 * 60) return `${Math.round(value / 60)} h ago`;
+  return `${Math.round(value / 1440)} d ago`;
+}
+
 function dateTime(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? QUEUE_TEXT.unknownTime : karachiDateTime.format(date);
-}
-
-function replaceCount(template, count) {
-  return template.replace('{count}', String(count));
 }
 
 function severityName(value) {
@@ -341,6 +344,74 @@ function QueuePage() {
             </section>
           )}
 
+          <div className="queue-actions" aria-live="polite">
+            {detail.status === 'pending' && (
+              <>
+                <div className="queue-action-buttons">
+                  <button type="button" className="queue-primary-button" disabled={actionPending} onClick={() => performTransition('approved')}>
+                    {QUEUE_TEXT.approve}
+                  </button>
+                  <button type="button" className="queue-danger-button" disabled={actionPending} onClick={() => setRejectOpen(true)}>
+                    {QUEUE_TEXT.reject}
+                  </button>
+                </div>
+                {rejectOpen && (
+                  <form className="queue-reject-form" onSubmit={confirmRejection}>
+                    <label className="queue-control">
+                      <span>{QUEUE_TEXT.rejectReason}</span>
+                      <textarea
+                        maxLength={200}
+                        value={rejectReason}
+                        onChange={(event) => setRejectReason(event.target.value)}
+                        placeholder={QUEUE_TEXT.rejectPlaceholder}
+                      />
+                    </label>
+                    <button type="submit" className="queue-danger-button" disabled={actionPending}>
+                      {QUEUE_TEXT.confirmReject}
+                    </button>
+                  </form>
+                )}
+              </>
+            )}
+            {detail.status === 'approved' && (
+              <div className="queue-action-form">
+                <label className="queue-control">
+                  <span>{QUEUE_TEXT.chooseDepartment}</span>
+                  <select value={department} onChange={(event) => setDepartment(event.target.value)}>
+                    <option value="police">{QUEUE_TEXT.police}</option>
+                    <option value="rescue">{QUEUE_TEXT.rescue}</option>
+                    <option value="fire">{QUEUE_TEXT.fire}</option>
+                  </select>
+                </label>
+                <button type="button" className="queue-primary-button" disabled={actionPending} onClick={() => performTransition('dispatched', { dept: department })}>
+                  {QUEUE_TEXT.dispatch}
+                </button>
+              </div>
+            )}
+            {detail.status === 'dispatched' && (
+              <div className="queue-action-form">
+                <label className="queue-control">
+                  <span>{QUEUE_TEXT.optionalDuration}</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={durationMin}
+                    onChange={(event) => setDurationMin(event.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="queue-primary-button"
+                  disabled={actionPending || (durationMin !== '' && (!Number.isInteger(Number(durationMin)) || Number(durationMin) < 0))}
+                  onClick={() => performTransition('resolved', durationMin === '' ? {} : { durationMin: Number(durationMin) })}
+                >
+                  {QUEUE_TEXT.resolve}
+                </button>
+              </div>
+            )}
+            {actionError && <p className="queue-error-message" aria-live="polite">{actionError}</p>}
+          </div>
           <section className="queue-detail-section">
             <h3>{QUEUE_TEXT.facts}</h3>
             <dl className="queue-facts">
@@ -353,7 +424,7 @@ function QueuePage() {
               <dt>{QUEUE_TEXT.occurredAt}</dt><dd>{dateTime(detail.occurredAt)}</dd>
               <dt>{QUEUE_TEXT.department}</dt>
               <dd>{detail.assignedDept ? QUEUE_TEXT[detail.assignedDept] || detail.assignedDept : QUEUE_TEXT.notAssigned}</dd>
-              {detail.cause && <><dt>{QUEUE_TEXT.cause}</dt><dd>{detail.cause}</dd></>}
+              {detail.cause && <><dt>{QUEUE_TEXT.cause}</dt><dd>{detail.cause.replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase())}</dd></>}
               {detail.casualties && (
                 <>
                   <dt>{QUEUE_TEXT.casualties}</dt>
@@ -425,74 +496,6 @@ function QueuePage() {
             ) : <p className="queue-muted">{QUEUE_TEXT.noAudit}</p>}
           </section>
 
-          <div className="queue-actions" aria-live="polite">
-            {detail.status === 'pending' && (
-              <>
-                <div className="queue-action-buttons">
-                  <button type="button" className="queue-primary-button" disabled={actionPending} onClick={() => performTransition('approved')}>
-                    {QUEUE_TEXT.approve}
-                  </button>
-                  <button type="button" className="queue-danger-button" disabled={actionPending} onClick={() => setRejectOpen(true)}>
-                    {QUEUE_TEXT.reject}
-                  </button>
-                </div>
-                {rejectOpen && (
-                  <form className="queue-reject-form" onSubmit={confirmRejection}>
-                    <label className="queue-control">
-                      <span>{QUEUE_TEXT.rejectReason}</span>
-                      <textarea
-                        maxLength={200}
-                        value={rejectReason}
-                        onChange={(event) => setRejectReason(event.target.value)}
-                        placeholder={QUEUE_TEXT.rejectPlaceholder}
-                      />
-                    </label>
-                    <button type="submit" className="queue-danger-button" disabled={actionPending}>
-                      {QUEUE_TEXT.confirmReject}
-                    </button>
-                  </form>
-                )}
-              </>
-            )}
-            {detail.status === 'approved' && (
-              <div className="queue-action-form">
-                <label className="queue-control">
-                  <span>{QUEUE_TEXT.chooseDepartment}</span>
-                  <select value={department} onChange={(event) => setDepartment(event.target.value)}>
-                    <option value="police">{QUEUE_TEXT.police}</option>
-                    <option value="rescue">{QUEUE_TEXT.rescue}</option>
-                    <option value="fire">{QUEUE_TEXT.fire}</option>
-                  </select>
-                </label>
-                <button type="button" className="queue-primary-button" disabled={actionPending} onClick={() => performTransition('dispatched', { dept: department })}>
-                  {QUEUE_TEXT.dispatch}
-                </button>
-              </div>
-            )}
-            {detail.status === 'dispatched' && (
-              <div className="queue-action-form">
-                <label className="queue-control">
-                  <span>{QUEUE_TEXT.optionalDuration}</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={durationMin}
-                    onChange={(event) => setDurationMin(event.target.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="queue-primary-button"
-                  disabled={actionPending || (durationMin !== '' && (!Number.isInteger(Number(durationMin)) || Number(durationMin) < 0))}
-                  onClick={() => performTransition('resolved', durationMin === '' ? {} : { durationMin: Number(durationMin) })}
-                >
-                  {QUEUE_TEXT.resolve}
-                </button>
-              </div>
-            )}
-            {actionError && <p className="queue-error-message" aria-live="polite">{actionError}</p>}
-          </div>
         </>
       )}
     </aside>
@@ -572,13 +575,11 @@ function QueuePage() {
                           </button>
                         </th>
                         <th scope="col">{QUEUE_TEXT.columns.location}</th>
-                        <th scope="col">{QUEUE_TEXT.columns.taluka}</th>
                         <th scope="col">
                           <button type="button" className="queue-sort-button" onClick={() => sortBy('occurredAt')} aria-label={QUEUE_TEXT.sortByTime}>
                             {QUEUE_TEXT.columns.occurredAt}
                           </button>
                         </th>
-                        <th scope="col">{QUEUE_TEXT.columns.age}</th>
                         <th scope="col">{QUEUE_TEXT.columns.department}</th>
                       </tr>
                     </thead>
@@ -586,7 +587,7 @@ function QueuePage() {
                       {loading ? (
                         Array.from({ length: 6 }, (_, index) => (
                           <tr className="queue-skeleton-row" key={`skeleton-${index}`}>
-                            <td colSpan="8"><span /></td>
+                            <td colSpan="6"><span /></td>
                           </tr>
                         ))
                       ) : data.items.length ? data.items.map((item, index) => (
@@ -602,14 +603,18 @@ function QueuePage() {
                           <td><strong>{item.code || QUEUE_TEXT.unknownTime}</strong></td>
                           <td>{typeName(item.type)}</td>
                           <td><span className={`severity-badge severity-${item.severity}`}>{severityName(item.severity)}</span></td>
-                          <td>{item.locationName || QUEUE_TEXT.unknownTime}</td>
-                          <td>{item.taluka || QUEUE_TEXT.unknownTime}</td>
-                          <td>{dateTime(item.occurredAt)}</td>
-                          <td>{replaceCount(QUEUE_TEXT.ageMinutes, item.ageMin ?? 0)}</td>
+                          <td className="cell-stack">
+                            <span>{item.locationName || QUEUE_TEXT.unknownTime}</span>
+                            <small>{item.taluka || ''}</small>
+                          </td>
+                          <td className="cell-stack">
+                            <span>{dateTime(item.occurredAt)}</span>
+                            <small>{formatAge(item.ageMin)}</small>
+                          </td>
                           <td>{item.assignedDept ? QUEUE_TEXT[item.assignedDept] || item.assignedDept : QUEUE_TEXT.notAssigned}</td>
                         </tr>
                       )) : (
-                        <tr><td className="queue-empty-row" colSpan="8">{QUEUE_TEXT.noIncidents}</td></tr>
+                        <tr><td className="queue-empty-row" colSpan="6">{QUEUE_TEXT.noIncidents}</td></tr>
                       )}
                     </tbody>
                   </table>

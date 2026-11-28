@@ -164,12 +164,14 @@ function Dashboard() {
                 value={formatNumber(kpis.current.incidents)}
                 currentValue={kpis.current.incidents}
                 previousValue={kpis.previous.incidents}
+                lowerIsBetter
               />
               <KpiCard
                 title={TEXT.fatalitiesInjuries}
                 value={`${formatNumber(kpis.current.killed)} / ${formatNumber(kpis.current.injured)}`}
                 currentValue={kpis.current.killed + kpis.current.injured}
                 previousValue={kpis.previous.killed + kpis.previous.injured}
+                lowerIsBetter
               />
               <KpiCard
                 title={TEXT.responseTime}

@@ -90,7 +90,7 @@ async function streamPdf(data, res) {
       callback(null, chunk);
     },
   });
-  const doc = renderPdf(data);
+  const doc = await renderPdf(data);
   doc.on('error', (error) => meter.destroy(error));
   meter.on('error', (error) => res.destroy(error));
   doc.pipe(meter).pipe(res);

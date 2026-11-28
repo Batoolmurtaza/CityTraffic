@@ -179,7 +179,63 @@ function AlertsPage() {
           </div>
         </div>
         <div className="alerts-layout">
-          <section className="chart-card alert-card" aria-labelledby="alerts-subscriptions-title">
+          <section className="chart-card alert-card alert-feed" aria-labelledby="alerts-notifications-title">
+            <div className="alert-card-heading">
+              <h2 id="alerts-notifications-title">
+                {ALERT_TEXT.notificationsTitle}
+                {unreadCount > 0 && (
+                  <span className="alert-unread-count" aria-label={`${unreadCount} ${ALERT_TEXT.unreadCount}`}>
+                    {unreadCount}
+                  </span>
+                )}
+              </h2>
+              <button
+                type="button"
+                className="alert-mark-button"
+                disabled={!unreadCount || markingSeen}
+                onClick={markAllRead}
+              >
+                {markingSeen ? ALERT_TEXT.saving : ALERT_TEXT.markAllRead}
+              </button>
+            </div>
+            {notificationsError && (
+              <div className="alert-inline-error" aria-live="polite">
+                {notificationsError}
+                <button type="button" className="alert-text-button" onClick={() => setRetryNotifications((value) => value + 1)}>
+                  {ALERT_TEXT.retry}
+                </button>
+              </div>
+            )}
+            {notificationsLoading ? (
+              <p className="alert-state" aria-live="polite">{ALERT_TEXT.loadingNotifications}</p>
+            ) : notifications.length ? (
+              <ul className="alert-notification-list">
+                {notifications.map((item, index) => (
+                  <li
+                    className={`alert-notification${item.unread ? ' is-unread' : ''}`}
+                    key={`${item.incidentId}-${item.subscriptionName}-${index}`}
+                  >
+                    <span className="alert-unread-dot" aria-hidden="true" />
+                    <div className="alert-notification-body">
+                      <div className="alert-notification-title">
+                        <h3>{item.locationName || ALERT_TEXT.locationUnavailable}</h3>
+                        <span className={`severity-badge severity-${item.severity}`}>
+                          {SEVERITIES.find((severity) => severity.value === item.severity)?.label || ALERT_TEXT.unknownSeverity}
+                        </span>
+                      </div>
+                      <p>
+                        {item.code} · {formatIncidentTime(item.occurredAt)} · {item.subscriptionName}
+                        {item.unread && <span className="visually-hidden"> · {ALERT_TEXT.unread}</span>}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : !notificationsError && (
+              <p className="alert-state">{ALERT_TEXT.noNotifications}</p>
+            )}
+          </section>
+          <section className="chart-card alert-card alert-manage" aria-labelledby="alerts-subscriptions-title">
             <h2 id="alerts-subscriptions-title">{ALERT_TEXT.subscriptionsTitle}</h2>
             {pageError && (
               <div className="alert-inline-error" aria-live="polite">
@@ -318,57 +374,6 @@ function AlertsPage() {
             )}
           </section>
 
-          <section className="chart-card alert-card" aria-labelledby="alerts-notifications-title">
-            <div className="alert-card-heading">
-              <h2 id="alerts-notifications-title">{ALERT_TEXT.notificationsTitle}</h2>
-              <span className="alert-unread-count" aria-label={`${unreadCount} ${ALERT_TEXT.unreadCount}`}>
-                {unreadCount}
-              </span>
-            </div>
-            {notificationsError && (
-              <div className="alert-inline-error" aria-live="polite">
-                {notificationsError}
-                <button type="button" className="alert-text-button" onClick={() => setRetryNotifications((value) => value + 1)}>
-                  {ALERT_TEXT.retry}
-                </button>
-              </div>
-            )}
-            <button
-              type="button"
-              className="alert-mark-button"
-              disabled={!unreadCount || markingSeen}
-              onClick={markAllRead}
-            >
-              {markingSeen ? ALERT_TEXT.saving : ALERT_TEXT.markAllRead}
-            </button>
-            {notificationsLoading ? (
-              <p className="alert-state" aria-live="polite">{ALERT_TEXT.loadingNotifications}</p>
-            ) : notifications.length ? (
-              <ul className="alert-notification-list">
-                {notifications.map((item, index) => (
-                  <li
-                    className={`alert-notification${item.unread ? ' is-unread' : ''}`}
-                    key={`${item.incidentId}-${item.subscriptionName}-${index}`}
-                  >
-                    <span className={`severity-badge severity-${item.severity}`}>
-                      {SEVERITIES.find((severity) => severity.value === item.severity)?.label || ALERT_TEXT.unknownSeverity}
-                    </span>
-                    {item.unread ? (
-                      <span className="alert-unread-dot" aria-hidden="true" />
-                    ) : (
-                      <span className="alert-read-label">{ALERT_TEXT.read}</span>
-                    )}
-                    <h3>{item.locationName || ALERT_TEXT.locationUnavailable}</h3>
-                    <p>{item.code} · {formatIncidentTime(item.occurredAt)}</p>
-                    <small>{ALERT_TEXT.subscription}: {item.subscriptionName}</small>
-                    {item.unread && <strong className="alert-unread-word">{ALERT_TEXT.unread}</strong>}
-                  </li>
-                ))}
-              </ul>
-            ) : !notificationsError && (
-              <p className="alert-state">{ALERT_TEXT.noNotifications}</p>
-            )}
-          </section>
         </div>
       </main>
     </>

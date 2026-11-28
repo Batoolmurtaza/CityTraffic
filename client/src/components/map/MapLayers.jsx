@@ -1,28 +1,15 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
-import 'leaflet.heat';
+// leaflet.heat 1.x is an ES module exporting HeatLayer (it no longer adds L.heatLayer).
+import { HeatLayer as LeafletHeatLayer } from 'leaflet.heat';
 import 'leaflet.markercluster';
 import { GeoJSON, Marker, Popup, ScaleControl, useMap, useMapEvents } from 'react-leaflet';
 import { INCIDENT_TYPES, TEXT } from '../../constants/dashboard';
 
 const SEVERITY_COLORS = {
-  fatal: '#B42318',
-  injury: '#C2410C',
-  property: '#8A6500',
-};
-
-const TYPE_GLYPHS = {
-  crash: TEXT.mapCrashGlyph,
-  breakdown: TEXT.mapBreakdownGlyph,
-  closure: TEXT.mapClosureGlyph,
-  waterlogging: TEXT.mapWaterloggingGlyph,
-  stray_animal: TEXT.mapAnimalGlyph,
-};
-
-const SEVERITY_GLYPHS = {
-  fatal: TEXT.mapFatalGlyph,
-  injury: TEXT.mapInjuryGlyph,
-  property: TEXT.mapPropertyGlyph,
+  fatal: '#DC2626',
+  injury: '#F59E0B',
+  property: '#64748B',
 };
 
 const TYPE_LABELS = Object.fromEntries(INCIDENT_TYPES.map(({ value, label }) => [value, label]));
@@ -30,10 +17,10 @@ function markerIcon(incident, isNew) {
   const severity = incident.severity || 'property';
   return L.divIcon({
     className: 'incident-marker-shell',
-    html: `<span class="incident-marker severity-shape-${severity}${isNew ? ' incident-marker-pulse' : ''}" style="--marker-color:${SEVERITY_COLORS[severity] || SEVERITY_COLORS.property}"><span class="marker-severity-glyph">${SEVERITY_GLYPHS[severity] || SEVERITY_GLYPHS.property}</span><span class="marker-type-glyph">${TYPE_GLYPHS[incident.type] || '•'}</span></span>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
-    popupAnchor: [0, -16],
+    html: `<span class="incident-marker severity-${severity}${isNew ? ' incident-marker-pulse' : ''}" style="--marker-color:${SEVERITY_COLORS[severity] || SEVERITY_COLORS.property}" title="${TYPE_LABELS[incident.type] || ''}"></span>`,
+    iconSize: [14, 14],
+    iconAnchor: [7, 7],
+    popupAnchor: [0, -8],
   });
 }
 
@@ -148,7 +135,7 @@ export function HeatLayer({ points }) {
   const map = useMap();
   const layerRef = useRef(null);
   useEffect(() => {
-    const layer = L.heatLayer([], {
+    const layer = new LeafletHeatLayer([], {
       radius: 25,
       blur: 20,
       maxZoom: 17,

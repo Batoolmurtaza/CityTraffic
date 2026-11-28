@@ -2,7 +2,7 @@ import { Circle, MapContainer, TileLayer, Tooltip } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { HOTSPOT_TEXT } from '../../constants/dashboard';
 
-const COLOURS = { Critical: '#B42318', High: '#C2410C', Medium: '#8A6500', Low: '#5B6B78' };
+const COLOURS = { Critical: '#DC2626', High: '#EA580C', Medium: '#F59E0B', Low: '#94A3B8' };
 
 function HotspotsMiniMap({ items, hoveredId, selected, onHover, onSelect }) {
   return (

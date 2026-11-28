@@ -1,4 +1,10 @@
-const PDFDocument = require('pdfkit');
+// pdfkit's CommonJS build require()s fontkit, which is ESM-only. Vercel's
+// runtime rejects that, so load pdfkit's ESM build lazily via import().
+let pdfkitPromise;
+function loadPdfKit() {
+  if (!pdfkitPromise) pdfkitPromise = import('pdfkit').then((mod) => mod.default);
+  return pdfkitPromise;
+}
 const fs = require('fs');
 
 const TIMEZONE = 'Asia/Karachi';
@@ -148,7 +154,8 @@ function addSection(doc, section, data, generatedAt, fontName) {
   for (const table of section.tables || []) addTable(doc, table, data, generatedAt, fontName);
 }
 
-function renderPdf(data, options = {}) {
+async function renderPdf(data, options = {}) {
+  const PDFDocument = await loadPdfKit();
   const fontPath = options.fontPath || process.env.REPORT_FONT_PATH;
   if (fontPath && !fs.existsSync(fontPath)) {
     throw new Error(`REPORT_FONT_PATH does not exist: ${fontPath}`);

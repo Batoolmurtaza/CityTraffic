@@ -160,7 +160,7 @@ function AreasTab() {
                 {area.osmImport?.error && <p className="admin-error">{area.osmImport.error}</p>}
                 <button
                   type="button"
-                  className="admin-primary-button"
+                  className="admin-secondary-button"
                   disabled={state === 'running'}
                   onClick={() => importArea(area)}
                 >

@@ -677,15 +677,6 @@ function MapPage() {
               {SEVERITIES.map(({ value, label }) => (
                 <span key={value}><i className={`legend-shape legend-${value}`} />{label}</span>
               ))}
-              {INCIDENT_TYPES.map(({ value, label }) => (
-                <span key={value}><i className="legend-type-glyph">{({
-                  crash: TEXT.mapCrashGlyph,
-                  breakdown: TEXT.mapBreakdownGlyph,
-                  closure: TEXT.mapClosureGlyph,
-                  waterlogging: TEXT.mapWaterloggingGlyph,
-                  stray_animal: TEXT.mapAnimalGlyph,
-                })[value]}</i>{label}</span>
-              ))}
             </div>
           </section>
 

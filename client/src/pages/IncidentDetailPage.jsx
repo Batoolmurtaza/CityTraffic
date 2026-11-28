@@ -11,7 +11,7 @@ function IncidentDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [now, setNow] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +37,7 @@ function IncidentDetailPage() {
     <>
       <Header />
       <main className="incident-detail-page">
-        <Link to="/map">{TEXT.mapViewMap}</Link>
+        <Link className="back-link" to="/map">← Back to map</Link>
         {error ? (
           <div className="error-state" aria-live="polite">
             <span>{error}</span>

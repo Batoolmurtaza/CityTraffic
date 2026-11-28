@@ -1,6 +1,6 @@
 export const TEXT = {
   appName: 'Hyderabad Traffic Insights',
-  cityName: 'HYDERABAD, SINDH',
+  cityName: 'Hyderabad, Sindh',
   pageTitle: 'Traffic dashboard',
   pageSubtitle: 'Incident patterns, response performance, and road impact',
   mainNavigation: 'Main navigation',
@@ -52,7 +52,7 @@ export const TEXT = {
   mapTalukas: 'Taluka boundaries',
   mapLive: 'Live',
   mapReconnecting: 'Reconnecting...',
-  mapUpdated: 'Live - updated',
+  mapUpdated: 'Updated',
   mapShowing: 'Showing',
   mapOf: 'of',
   mapZoomForMore: 'zoom in for more',
@@ -83,7 +83,7 @@ export const TEXT = {
   mapDuration: 'Duration',
   mapTimeline: 'Status timeline',
   mapFullDetails: 'Open full details',
-  mapSubscribe: 'Subscribe to this road',
+  mapSubscribe: 'Create an alert',
   mapNearby: 'Near me',
   mapRadius: 'Radius',
   mapPermissionDenied: 'Location permission was denied. Allow location access to use Near me.',
@@ -100,7 +100,7 @@ export const TEXT = {
   mapZoomIn: 'Zoom in',
   mapZoomOut: 'Zoom out',
   mapSort: 'Sort incidents',
-  mapType: 'Type',
+  mapType: 'Cause',
   mapStatus: 'Status',
   mapEmptyNearby: 'No incidents in this radius',
   mapNewIncident: 'New',
@@ -224,9 +224,9 @@ export const WEEKDAYS = {
 };
 
 export const CHART_COLORS = {
-  primary: '#7EA7A2',
+  primary: '#CBD5E1',
   accent: '#0F766E',
-  grid: '#E8EDF0',
+  grid: '#EEF0F3',
 };
 
 export const HOTSPOT_TEXT = {
@@ -348,9 +348,9 @@ export const REPORT_TEXT = {
 export const ALERT_TEXT = {
   title: 'Alerts',
   subtitle: 'Save areas and routes to follow new traffic incidents',
-  subscriptionsTitle: 'Saved routes and areas',
+  subscriptionsTitle: 'Your alerts',
   notificationsTitle: 'Notifications',
-  addAlert: 'Add alert',
+  addAlert: 'New alert',
   name: 'Alert name',
   kind: 'Watch by',
   areaKind: 'Area',
@@ -639,5 +639,14 @@ export const ADMIN_TEXT = {
     'osm.import_done': 'OSM import completed',
     'osm.import_fail': 'OSM import failed',
     'incident.status_transition': 'Incident status changed',
+    'user.register': 'User registered',
+    approve: 'Approved',
+    reject: 'Rejected',
+    dispatch: 'Dispatched',
+    resolve: 'Resolved',
+    edit: 'Edited',
+    create: 'Created',
+    delete: 'Deleted',
+    disable: 'Disabled',
   },
 };
